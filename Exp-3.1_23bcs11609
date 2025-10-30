@@ -1,0 +1,197 @@
+/* =======  login.html  ======= */
+<!DOCTYPE html>
+<html>
+<head>
+<title>Login</title>
+</head>
+<body>
+<h2>User Login</h2>
+<form action="LoginServlet" method="post">
+Username: <input type="text" name="username"><br><br>
+Password: <input type="password" name="password"><br><br>
+<input type="submit" value="Login">
+</form>
+</body>
+</html>
+
+<!-- =======  employee.html  ======= -->
+<!DOCTYPE html>
+<html>
+<head>
+<title>Employee Records</title>
+</head>
+<body>
+<h2>All Employees</h2>
+<form action="EmployeeServlet" method="get">
+<input type="submit" value="View All Employees">
+</form>
+<h3>Search Employee by ID</h3>
+<form action="EmployeeServlet" method="post">
+Employee ID: <input type="text" name="empid">
+<input type="submit" value="Search">
+</form>
+</body>
+</html>
+
+<!-- =======  attendance.jsp  ======= -->
+<%@ page language="java" %>
+<!DOCTYPE html>
+<html>
+<head>
+<title>Student Attendance</title>
+</head>
+<body>
+<h2>Student Attendance Form</h2>
+<form action="AttendanceServlet" method="post">
+Student ID: <input type="text" name="sid"><br><br>
+Date: <input type="date" name="date"><br><br>
+Status:
+<select name="status">
+<option>Present</option>
+<option>Absent</option>
+</select><br><br>
+<input type="submit" value="Submit Attendance">
+</form>
+</body>
+</html>
+
+//// =======  LoginServlet.java  =======
+package com.nimbus;
+import java.io.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class LoginServlet extends HttpServlet {
+    protected void doPost(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        res.setContentType("text/html");
+        PrintWriter out = res.getWriter();
+        String user = req.getParameter("username");
+        String pass = req.getParameter("password");
+        if ("admin".equals(user) && "1234".equals(pass))
+            out.println("<h2>Welcome, " + user + "!</h2>");
+        else
+            out.println("<h3>Invalid Credentials</h3>");
+    }
+}
+
+//// =======  EmployeeServlet.java  =======
+package com.nimbus;
+import java.io.*;
+import java.sql.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class EmployeeServlet extends HttpServlet {
+    protected void doGet(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        res.setContentType("text/html");
+        PrintWriter out = res.getWriter();
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection("jdbc:mysql://localhost:3306/nimbusdb","root","");
+            Statement st = con.createStatement();
+            ResultSet rs = st.executeQuery("SELECT * FROM Employee");
+            out.println("<table border='1'><tr><th>ID</th><th>Name</th><th>Salary</th></tr>");
+            while(rs.next())
+                out.println("<tr><td>"+rs.getInt(1)+"</td><td>"+rs.getString(2)+"</td><td>"+rs.getDouble(3)+"</td></tr>");
+            out.println("</table>");
+            con.close();
+        } catch(Exception e) { out.println("Error: "+e); }
+    }
+
+    protected void doPost(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        res.setContentType("text/html");
+        PrintWriter out = res.getWriter();
+        String id = req.getParameter("empid");
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection("jdbc:mysql://localhost:3306/nimbusdb","root","");
+            PreparedStatement ps = con.prepareStatement("SELECT * FROM Employee WHERE EmpID=?");
+            ps.setString(1, id);
+            ResultSet rs = ps.executeQuery();
+            if(rs.next())
+                out.println("<h3>Employee ID: "+rs.getInt(1)+"<br>Name: "+rs.getString(2)+"<br>Salary: "+rs.getDouble(3)+"</h3>");
+            else
+                out.println("<h3>No Employee Found</h3>");
+            con.close();
+        } catch(Exception e) { out.println("Error: "+e); }
+    }
+}
+
+//// =======  AttendanceServlet.java  =======
+package com.nimbus;
+import java.io.*;
+import java.sql.*;
+import jakarta.servlet.*;
+import jakarta.servlet.http.*;
+
+public class AttendanceServlet extends HttpServlet {
+    protected void doPost(HttpServletRequest req, HttpServletResponse res) throws IOException {
+        res.setContentType("text/html");
+        PrintWriter out = res.getWriter();
+        String sid = req.getParameter("sid");
+        String date = req.getParameter("date");
+        String status = req.getParameter("status");
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection("jdbc:mysql://localhost:3306/nimbusdb","root","");
+            PreparedStatement ps = con.prepareStatement("INSERT INTO Attendance(StudentID, Date, Status) VALUES(?,?,?)");
+            ps.setString(1, sid);
+            ps.setString(2, date);
+            ps.setString(3, status);
+            int i = ps.executeUpdate();
+            if(i>0) out.println("<h3>Attendance Recorded Successfully</h3>");
+            else out.println("<h3>Failed to Record Attendance</h3>");
+            con.close();
+        } catch(Exception e) { out.println("Error: "+e); }
+    }
+}
+
+//// =======  web.xml  =======
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee" version="5.0">
+  <servlet>
+    <servlet-name>LoginServlet</servlet-name>
+    <servlet-class>com.nimbus.LoginServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>LoginServlet</servlet-name>
+    <url-pattern>/LoginServlet</url-pattern>
+  </servlet-mapping>
+
+  <servlet>
+    <servlet-name>EmployeeServlet</servlet-name>
+    <servlet-class>com.nimbus.EmployeeServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>EmployeeServlet</servlet-name>
+    <url-pattern>/EmployeeServlet</url-pattern>
+  </servlet-mapping>
+
+  <servlet>
+    <servlet-name>AttendanceServlet</servlet-name>
+    <servlet-class>com.nimbus.AttendanceServlet</servlet-class>
+  </servlet>
+  <servlet-mapping>
+    <servlet-name>AttendanceServlet</servlet-name>
+    <url-pattern>/AttendanceServlet</url-pattern>
+  </servlet-mapping>
+</web-app>
+
+//// =======  MySQL Setup  =======
+CREATE DATABASE nimbusdb;
+USE nimbusdb;
+
+CREATE TABLE Employee(
+  EmpID INT PRIMARY KEY,
+  Name VARCHAR(50),
+  Salary DOUBLE
+);
+
+INSERT INTO Employee VALUES (1,'John',50000),(2,'Alice',60000),(3,'Mark',55000);
+
+CREATE TABLE Attendance(
+  ID INT AUTO_INCREMENT PRIMARY KEY,
+  StudentID VARCHAR(20),
+  Date DATE,
+  Status VARCHAR(10)
+);
